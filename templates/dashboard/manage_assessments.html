@@ -63,6 +63,7 @@
                     <td>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <a href="{% url 'enter_marks' a.id %}" class="btn btn-primary btn-sm">Enter Marks</a>
+                            <a href="{% url 'edit_assessment' a.id %}" class="btn btn-sm" title="Edit Assessment">✏️ Edit</a>
                             <form method="POST" action="{% url 'delete_assessment' a.id %}" style="display:inline;">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-danger btn-sm" title="Delete Assessment" onclick="return confirmDelete(this);">🗑️</button>

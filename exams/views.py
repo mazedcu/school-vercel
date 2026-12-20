@@ -185,6 +185,91 @@ def manage_assessments(request):
 
 @login_required
 @role_required(User.Role.ADMIN, User.Role.TEACHER)
+def edit_assessment(request, assessment_id):
+    """Edit an existing assessment: title, section, subject, type, total marks, date."""
+    try:
+        assessment = get_object_or_404(AssessmentRecord, pk=assessment_id)
+    except Exception as e:
+        logger.error("Failed to load assessment %s: %s", assessment_id, e, exc_info=True)
+        messages.error(request, "This assessment record could not be loaded due to data issues.")
+        return redirect('manage_assessments')
+    if not _can_manage_assessment(request.user, assessment):
+        messages.error(request, NOT_YOUR_CLASS)
+        return redirect('manage_assessments')
+
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        section_id = request.POST.get('section')
+        subject_id = request.POST.get('subject')
+        type_id = request.POST.get('assessment_type')
+        total_str = request.POST.get('total_marks', '').strip()
+        date_str = request.POST.get('date_conducted', '').strip()
+        back = redirect('edit_assessment', assessment_id=assessment.id)
+
+        if not title:
+            messages.error(request, "Assessment title is required.")
+            return back
+        try:
+            total_marks = Decimal(total_str)
+            if total_marks <= 0:
+                raise ValueError
+        except Exception:
+            messages.error(request, f"Invalid total marks value: '{total_str}'. Must be a positive number.")
+            return back
+        try:
+            date_conducted = datetime.date.fromisoformat(date_str)
+        except ValueError:
+            messages.error(request, "Please enter a valid date.")
+            return back
+        try:
+            section = Section.objects.get(id=section_id)
+            subject = Subject.objects.get(id=subject_id)
+            assessment_type = AssessmentType.objects.get(id=type_id)
+        except (Section.DoesNotExist, Subject.DoesNotExist, AssessmentType.DoesNotExist):
+            messages.error(request, "Invalid section, subject, or assessment type selected.")
+            return back
+
+        # Teachers may only move an assessment to a class they teach too
+        if request.user.role != User.Role.ADMIN and not _teaches(request.user, section.id, subject.id):
+            messages.error(request, NOT_YOUR_CLASS)
+            return back
+
+        scores = StudentScore.objects.filter(assessment=assessment)
+        if section.id != assessment.section_id and scores.exists():
+            messages.error(request, "The section can't be changed once marks have been entered, because those marks belong to the old section's students.")
+            return back
+        too_high = scores.filter(not_applicable=False, marks_obtained__gt=total_marks).count()
+        if too_high:
+            messages.error(request, f"Total marks can't be {total_marks:g}: {too_high} student(s) already have more than that. Fix those marks first.")
+            return back
+
+        assessment.title = title
+        assessment.section = section
+        assessment.subject = subject
+        assessment.assessment_type = assessment_type
+        assessment.total_marks = total_marks
+        assessment.date_conducted = date_conducted
+        assessment.save()
+        messages.success(request, f"Assessment '{title}' updated.")
+        return redirect('manage_assessments')
+
+    if request.user.role == User.Role.ADMIN:
+        sections = Section.objects.select_related('class_group').all()
+        subjects = Subject.objects.all()
+    else:
+        sections = Section.objects.filter(timetable_entries__teacher=request.user).distinct()
+        subjects = Subject.objects.filter(timetableentry__teacher=request.user).distinct()
+    return render(request, 'dashboard/edit_assessment.html', {
+        'assessment': assessment,
+        'sections': sections,
+        'subjects': subjects,
+        'assessment_types': AssessmentType.objects.all(),
+        'has_scores': StudentScore.objects.filter(assessment=assessment).exists(),
+    })
+
+
+@login_required
+@role_required(User.Role.ADMIN, User.Role.TEACHER)
 def delete_assessment(request, assessment_id):
     if request.method == 'POST':
         allowed = _assessments_for(request.user)
@@ -971,4 +1056,4 @@ def period_report(request, period_id, student_id):
 # _calculate_period_grade is now in exams/services.py as calculate_period_grade.
 # Alias kept for any external code that may reference it.
 _calculate_period_grade = calculate_period_grade
-
+

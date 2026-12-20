@@ -25,7 +25,10 @@
                 <span class="badge badge-blue">{{ assessment.assessment_type.name }}</span>, out of {{ assessment.total_marks|floatformat:"-2" }} marks
             </div>
         </div>
-        <a href="{% url 'manage_assessments' %}" class="btn btn-primary btn-sm">← Back</a>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="{% url 'edit_assessment' assessment.id %}" class="btn btn-sm">✏️ Edit Assessment</a>
+            <a href="{% url 'manage_assessments' %}" class="btn btn-primary btn-sm">← Back</a>
+        </div>
     </div>
 
     <p class="marks-help">
