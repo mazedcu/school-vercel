@@ -149,6 +149,10 @@
                 <label>Due Date *</label>
                 <input type="date" name="bulk_due_date" class="form-control">
             </div>
+            <div class="form-group">
+                <label>Invoice Date <span style="font-weight:400;color:var(--text-muted);">(defaults to today)</span></label>
+                <input type="date" name="bulk_invoice_date" class="form-control" value="{{ today }}">
+            </div>
         </div>
 
         <div class="form-group">

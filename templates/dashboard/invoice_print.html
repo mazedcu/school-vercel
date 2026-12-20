@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice {{ invoice.invoice_number }} - Radon Academy</title>
+    <title>Invoice {{ invoice.invoice_number }} - {{ academy.name }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -12,6 +12,8 @@
             background: #f1f5f9;
             color: #1e293b;
             padding: 2rem;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .invoice-container {
@@ -36,9 +38,15 @@
             font-size: 1.8rem;
             font-weight: 700;
             background: linear-gradient(135deg, #818cf8, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #fff; /* solid colour so the name always shows when printed */
         }
+        .invoice-header .brand .contact {
+            font-size: 0.75rem;
+            line-height: 1.6;
+            opacity: 0.9;
+            margin-top: 0.6rem;
+        }
+        .invoice-header .brand .contact span { display: block; margin: 0; opacity: 1; }
         .invoice-header .brand span {
             font-size: 0.75rem;
             opacity: 0.7;
@@ -229,8 +237,12 @@
 <div class="invoice-container">
     <div class="invoice-header">
         <div class="brand">
-            <h1>Radon Academy</h1>
-            <span>Coaching Management System</span>
+            <h1>{{ academy.name }}</h1>
+            <div class="contact">
+                <span>{{ academy.address }}</span>
+                <span>Phone: {{ academy.phone }}</span>
+                <span>Email: {{ academy.email }}</span>
+            </div>
         </div>
         <div class="invoice-meta">
             <h2>Invoice</h2>
@@ -324,7 +336,8 @@
     </div>
 
     <div class="invoice-footer">
-        <p>This is a computer-generated invoice. · Radon Academy Coaching Management System</p>
+        <p>This is a computer-generated invoice. · {{ academy.name }}</p>
+        <p style="margin-top:0.25rem;">{{ academy.address }} · {{ academy.phone }} · {{ academy.email }}</p>
     </div>
 </div>
 

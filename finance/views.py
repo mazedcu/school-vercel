@@ -15,7 +15,17 @@ logger = logging.getLogger(__name__)
 from accounts.models import User
 from academics.models import ClassGroup, Section, Subject
 from students.models import StudentProfile, ParentProfile
-from finance.models import FeeStructure, Invoice, InvoiceLineItem, Payment
+import datetime
+from finance.models import FeeStructure, Invoice, InvoiceLineItem, Payment, school_today
+
+
+# Contact details printed on every invoice
+ACADEMY_CONTACT = {
+    'name': 'Radon Academy',
+    'address': 'House 94, Road 17, Sector 14, Uttara, Dhaka',
+    'email': 'mazedcu@gmail.com',
+    'phone': '01676 88 51 95',
+}
 
 
 @login_required
@@ -56,6 +66,7 @@ def manage_finance(request):
             discount_desc = request.POST.get('bulk_discount_description', '').strip()
             discount_amt = request.POST.get('bulk_discount_amount', '0')
             fee_month = request.POST.get('bulk_fee_month', '').strip()
+            invoice_date_raw = request.POST.get('bulk_invoice_date', '').strip()
 
             try:
                 if not bulk_class_id:
@@ -64,6 +75,16 @@ def manage_finance(request):
                 if not due_date:
                     messages.error(request, "Please set a due date.")
                     return redirect('manage_finance')
+
+                # Invoice date: custom date if given, otherwise today (school clock)
+                if invoice_date_raw:
+                    try:
+                        invoice_date = datetime.date.fromisoformat(invoice_date_raw)
+                    except ValueError:
+                        messages.error(request, "Invalid invoice date.")
+                        return redirect('manage_finance')
+                else:
+                    invoice_date = school_today()
 
                 class_group = ClassGroup.objects.get(id=bulk_class_id)
 
@@ -123,6 +144,7 @@ def manage_finance(request):
                         discount_amount=discount,
                         amount_due=amount_due,
                         due_date=due_date,
+                        issued_date=invoice_date,
                     )
                     invoice.save()
 
@@ -173,6 +195,7 @@ def manage_finance(request):
         'class_groups': class_groups,
         'students': students,
         'sections': sections,
+        'today': school_today().isoformat(),
     }
     return render(request, 'dashboard/manage_finance.html', context)
 
@@ -189,6 +212,7 @@ def print_invoice(request, invoice_id):
         'line_items': invoice.line_items.all(),
         'payments': invoice.payments.all(),
         'balance': balance,
+        'academy': ACADEMY_CONTACT,
     }
     return render(request, 'dashboard/invoice_print.html', context)
 

@@ -1,6 +1,13 @@
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from zoneinfo import ZoneInfo
+
+
+def school_today():
+    """Today's date on the school's clock (Asia/Dhaka by default), not UTC."""
+    tz = ZoneInfo(getattr(settings, 'SCHOOL_TIME_ZONE', 'Asia/Dhaka'))
+    return timezone.now().astimezone(tz).date()
 
 
 class FeeStructure(models.Model):
@@ -32,7 +39,7 @@ class Invoice(models.Model):
     amount_due = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Subtotal minus discount")
     amount_paid = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNPAID, db_index=True)
-    issued_date = models.DateField(auto_now_add=True, db_index=True)
+    issued_date = models.DateField(default=school_today, db_index=True, help_text="Invoice date shown on the printed invoice. Defaults to today; can be set to any date.")
     due_date = models.DateField()
 
     def recalculate_totals(self):
